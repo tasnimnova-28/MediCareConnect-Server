@@ -1,9 +1,11 @@
+
 import 'dotenv/config'
 import express from 'express'
 import cors from 'cors'
 import cookieParser from 'cookie-parser'
 import morgan from 'morgan'
 import connectDB from './config/db.js'
+import appointmentRoutes from './routes/appointmentRoutes.js'
 
 const app = express()
 const PORT = process.env.PORT || 5001
@@ -14,6 +16,7 @@ app.use(
     credentials: true,
   }),
 )
+
 app.use(express.json())
 app.use(cookieParser())
 app.use(morgan('dev'))
@@ -21,6 +24,9 @@ app.use(morgan('dev'))
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', service: 'MediCare Connect API' })
 })
+
+// Appointment routes
+app.use('/api/appointments', appointmentRoutes)
 
 // 404 handler
 app.use((req, res) => {
