@@ -1,26 +1,45 @@
 
-import express from 'express'
-import Appointment from '../models/Appointment.js'
+import express from "express";
+import Appointment from "../models/Appointment.js";
+import verifyFirebaseToken from "../middleware/verifyFirebaseToken.js";
 
-const router = express.Router()
+const router = express.Router();
+// Get appointments belonging to the logged-in patient
+router.get("/my", verifyFirebaseToken, async (req, res, next) => {
+  try {
+    const appointments = await Appointment.find({
+      patientUid: req.user.uid,
+    }).sort({ createdAt: -1 });
 
-// Create a new appointment
-router.post('/', async (req, res, next) => {
+    res.status(200).json({
+      message: "My appointments retrieved successfully.",
+      appointments,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Create a new appointment (authenticated patient only)
+router.post("/", verifyFirebaseToken, async (req, res, next) => {
   try {
     const {
       patientName,
-      patientEmail,
       patientPhone,
       doctorId,
       doctorName,
       date,
       time,
       reason,
-    } = req.body
+    } = req.body;
+
+    const patientUid = req.user.uid;
+    const patientEmail = req.user.email;
 
     if (
-      !patientName ||
+      !patientUid ||
       !patientEmail ||
+      !patientName ||
       !patientPhone ||
       !doctorId ||
       !doctorName ||
@@ -28,11 +47,12 @@ router.post('/', async (req, res, next) => {
       !time
     ) {
       return res.status(400).json({
-        message: 'Please provide all required appointment information.',
-      })
+        message: "Please provide all required appointment information.",
+      });
     }
 
     const appointment = await Appointment.create({
+      patientUid,
       patientName,
       patientEmail,
       patientPhone,
@@ -41,15 +61,15 @@ router.post('/', async (req, res, next) => {
       date,
       time,
       reason,
-    })
+    });
 
     res.status(201).json({
-      message: 'Appointment booked successfully.',
+      message: "Appointment booked successfully.",
       appointment,
-    })
+    });
   } catch (error) {
-    next(error)
+    next(error);
   }
-})
+});
 
-export default router
+export default router;

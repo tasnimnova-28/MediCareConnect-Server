@@ -5,3 +5,10 @@ node_modules/
 .DS_Store
 *.log
 coverage/
+# Firebase Admin credentials
+serviceAccountKey.json
+
+# Environment secrets
+.env
+.env.*
+!.env.example
