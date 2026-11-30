@@ -12,12 +12,13 @@ const verifyFirebaseToken = async (req, res, next) => {
     }
 
     const token = authHeader.split(" ")[1];
-
     const decodedToken = await adminAuth.verifyIdToken(token);
 
     req.user = {
       uid: decodedToken.uid,
       email: decodedToken.email,
+      role: decodedToken.role || "patient",
+      doctorId: decodedToken.doctorId || null,
     };
 
     next();

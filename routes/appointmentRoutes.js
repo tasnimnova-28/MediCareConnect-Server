@@ -2,8 +2,10 @@
 import express from "express";
 import Appointment from "../models/Appointment.js";
 import verifyFirebaseToken from "../middleware/verifyFirebaseToken.js";
+import requireDoctor from "../middleware/requireDoctor.js";
 
 const router = express.Router();
+
 // Get appointments belonging to the logged-in patient
 router.get("/my", verifyFirebaseToken, async (req, res, next) => {
   try {
@@ -19,6 +21,139 @@ router.get("/my", verifyFirebaseToken, async (req, res, next) => {
     next(error);
   }
 });
+
+// Get appointments assigned to the logged-in doctor
+router.get(
+  "/doctor/my",
+  verifyFirebaseToken,
+  requireDoctor,
+  async (req, res, next) => {
+    try {
+      const appointments = await Appointment.find({
+        doctorId: req.user.doctorId,
+      }).sort({ createdAt: -1 });
+
+      res.status(200).json({
+        message: "Doctor appointments retrieved successfully.",
+        appointments,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+// Confirm an appointment (assigned doctor only)
+router.patch(
+  "/:id/confirm",
+  verifyFirebaseToken,
+  requireDoctor,
+  async (req, res, next) => {
+    try {
+      const appointment = await Appointment.findOne({
+        _id: req.params.id,
+        doctorId: req.user.doctorId,
+      });
+
+      if (!appointment) {
+        return res.status(404).json({
+          message: "Appointment not found.",
+        });
+      }
+
+      if (appointment.status !== "pending") {
+        return res.status(400).json({
+          message: "Only pending appointments can be confirmed.",
+        });
+      }
+
+      appointment.status = "confirmed";
+      await appointment.save();
+
+      res.status(200).json({
+        message: "Appointment confirmed successfully.",
+        appointment,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+// Reject an appointment (assigned doctor only)
+router.patch(
+  "/:id/reject",
+  verifyFirebaseToken,
+  requireDoctor,
+  async (req, res, next) => {
+    try {
+      const appointment = await Appointment.findOne({
+        _id: req.params.id,
+        doctorId: req.user.doctorId,
+      });
+
+      if (!appointment) {
+        return res.status(404).json({
+          message: "Appointment not found.",
+        });
+      }
+
+      if (appointment.status !== "pending") {
+        return res.status(400).json({
+          message: "Only pending appointments can be rejected.",
+        });
+      }
+
+      appointment.status = "rejected";
+      await appointment.save();
+
+      res.status(200).json({
+        message: "Appointment rejected successfully.",
+        appointment,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+// Complete an appointment (assigned doctor only)
+router.patch(
+  "/:id/complete",
+  verifyFirebaseToken,
+  requireDoctor,
+  async (req, res, next) => {
+    try {
+      const appointment = await Appointment.findOne({
+        _id: req.params.id,
+        doctorId: req.user.doctorId,
+      });
+
+      if (!appointment) {
+        return res.status(404).json({
+          message: "Appointment not found.",
+        });
+      }
+
+      if (appointment.status !== "confirmed") {
+        return res.status(400).json({
+          message: "Only confirmed appointments can be completed.",
+        });
+      }
+
+      appointment.status = "completed";
+      await appointment.save();
+
+      res.status(200).json({
+        message: "Appointment completed successfully.",
+        appointment,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
 // Cancel an appointment (logged-in patient only)
 router.delete("/:id", verifyFirebaseToken, async (req, res, next) => {
   try {
