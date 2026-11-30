@@ -19,6 +19,37 @@ router.get("/my", verifyFirebaseToken, async (req, res, next) => {
     next(error);
   }
 });
+// Cancel an appointment (logged-in patient only)
+router.delete("/:id", verifyFirebaseToken, async (req, res, next) => {
+  try {
+    const appointment = await Appointment.findOne({
+      _id: req.params.id,
+      patientUid: req.user.uid,
+    });
+
+    if (!appointment) {
+      return res.status(404).json({
+        message: "Appointment not found.",
+      });
+    }
+
+    if (appointment.status !== "pending") {
+      return res.status(400).json({
+        message: "Only pending appointments can be cancelled.",
+      });
+    }
+
+    appointment.status = "cancelled";
+    await appointment.save();
+
+    res.status(200).json({
+      message: "Appointment cancelled successfully.",
+      appointment,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
 
 // Create a new appointment (authenticated patient only)
 router.post("/", verifyFirebaseToken, async (req, res, next) => {
