@@ -7,6 +7,7 @@ import morgan from 'morgan'
 import connectDB from './config/db.js'
 import appointmentRoutes from './routes/appointmentRoutes.js'
 import adminRoutes from './routes/adminRoutes.js'
+import doctorRoutes from './routes/doctorRoutes.js'
 
 const app = express()
 const PORT = process.env.PORT || 5001
@@ -28,8 +29,12 @@ app.get('/api/health', (req, res) => {
 
 // Appointment routes
 app.use('/api/appointments', appointmentRoutes)
+
 // Admin routes
 app.use('/api/admin', adminRoutes)
+
+// Doctor routes
+app.use('/api/doctors', doctorRoutes)
 
 // 404 handler
 app.use((req, res) => {
