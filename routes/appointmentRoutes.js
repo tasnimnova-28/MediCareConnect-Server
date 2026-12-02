@@ -186,6 +186,7 @@ router.delete("/:id", verifyFirebaseToken, async (req, res, next) => {
   }
 });
 
+
 // Create a new appointment (authenticated patient only)
 router.post("/", verifyFirebaseToken, async (req, res, next) => {
   try {
@@ -217,12 +218,27 @@ router.post("/", verifyFirebaseToken, async (req, res, next) => {
       });
     }
 
+    // Check whether this doctor already has an active booking
+    const existingAppointment = await Appointment.findOne({
+      doctorId: String(doctorId),
+      date,
+      time,
+      status: { $in: ["pending", "confirmed", "completed"] },
+    });
+
+    if (existingAppointment) {
+      return res.status(409).json({
+        message:
+          "Sorry, this time slot is already booked. Please choose another time.",
+      });
+    }
+
     const appointment = await Appointment.create({
       patientUid,
       patientName,
       patientEmail,
       patientPhone,
-      doctorId,
+      doctorId: String(doctorId),
       doctorName,
       date,
       time,

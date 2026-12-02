@@ -63,6 +63,17 @@ const appointmentSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Prevent duplicate active bookings for the same doctor, date and time
+appointmentSchema.index(
+  { doctorId: 1, date: 1, time: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      status: { $in: ["pending", "confirmed", "completed"] },
+    },
+  }
+);
+
 const Appointment = mongoose.model("Appointment", appointmentSchema);
 
 export default Appointment;
