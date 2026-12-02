@@ -6,6 +6,33 @@ import requireDoctor from "../middleware/requireDoctor.js";
 
 const router = express.Router();
 
+// Get booked time slots for a doctor on a specific date
+router.get("/availability", async (req, res, next) => {
+  try {
+    const { doctorId, date } = req.query;
+
+    if (!doctorId || !date) {
+      return res.status(400).json({
+        message: "Doctor ID and appointment date are required.",
+      });
+    }
+
+    const bookedTimes = await Appointment.distinct("time", {
+      doctorId: String(doctorId),
+      date,
+      status: { $in: ["pending", "confirmed", "completed"] },
+    });
+
+    res.status(200).json({
+      message: "Appointment availability retrieved successfully.",
+      bookedTimes,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+
 // Get appointments belonging to the logged-in patient
 router.get("/my", verifyFirebaseToken, async (req, res, next) => {
   try {
