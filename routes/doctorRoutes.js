@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import Doctor from "../models/Doctor.js";
 import verifyFirebaseToken from "../middleware/verifyFirebaseToken.js";
 import requireAdmin from "../middleware/requireAdmin.js";
+import requireDoctor from "../middleware/requireDoctor.js";
 
 const router = express.Router();
 
@@ -25,6 +26,57 @@ router.get("/", async (req, res, next) => {
     next(error);
   }
 });
+// UPDATE OWN DOCTOR SCHEDULE (DOCTOR ONLY)
+router.patch(
+  "/my/schedule",
+  verifyFirebaseToken,
+  requireDoctor,
+  async (req, res, next) => {
+    try {
+      const { slots } = req.body;
+      const doctorId = req.user.doctorId;
+
+      if (!doctorId) {
+        return res.status(400).json({
+          message: "Doctor ID not found in your account.",
+        });
+      }
+
+      if (
+        !Array.isArray(slots) ||
+        slots.some(
+          (slot) => typeof slot !== "string" || !slot.trim()
+        )
+      ) {
+        return res.status(400).json({
+          message: "Please provide a valid list of time slots.",
+        });
+      }
+
+      const updatedSlots = [
+        ...new Set(slots.map((slot) => slot.trim())),
+      ];
+
+      const doctor = await findDoctor(String(doctorId));
+
+      if (!doctor) {
+        return res.status(404).json({
+          message: "Doctor profile not found.",
+        });
+      }
+
+      doctor.slots = updatedSlots;
+      await doctor.save();
+
+      res.status(200).json({
+        message: "Schedule updated successfully.",
+        doctor,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
 
 // GET SINGLE DOCTOR (PUBLIC)
 router.get("/:id", async (req, res, next) => {
